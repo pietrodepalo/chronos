@@ -22,12 +22,13 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 .page-dots{display:flex;gap:10px;justify-content:center;margin-top:20vh}
 .page-dots span{width:7px;height:7px;border-radius:50%;background:#c9c9d4}
 .page-dots span.on{background:#8a8a95}
-.g5{display:flex;align-items:center;gap:2px;font-size:12px}
+.g5{display:flex;flex-direction:column;align-items:center;line-height:1;font-size:12px}
 .g5 b{font-weight:700}
 .statusbar .icons{display:flex;align-items:center;gap:6px}
 .statusbar svg{display:block}
-.batt{display:flex;align-items:center;gap:4px}
-.batt span{font-size:12px;font-weight:600}
+.batt{position:relative;display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:36px;border-radius:10px;background:#d7d7dd;overflow:hidden}
+.batt .fill{position:absolute;left:0;top:0;bottom:0;background:#000}
+.batt .num{position:relative;z-index:1;color:#fff;font-size:11px;font-weight:700;padding:0 6px;line-height:20px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 /* ---- schermata di blocco ---- */
 #lock{background:linear-gradient(180deg,#0b1026 0%,#101736 55%,#05070f 100%)}
 .lock-clock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:30px}
@@ -91,7 +92,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0.3</div>
+  <div class="lock-footer">Chronos — versione 1.0.4</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -120,7 +121,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 
 <script>
 'use strict';
-/* Chronos 1.0.3 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.4 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- schermo intero forzato: copre orologio/batteria/5G veri ---------- */
@@ -136,14 +137,12 @@ document.addEventListener('pointerdown', goFullscreen);
 var pad2 = function(n){ return String(n).padStart(2,'0'); };
 
 /* ---------- icone barra di stato (finte, solo grafica) ---------- */
-var ICONS = '<span class="g5"><svg width="7" height="11" viewBox="0 0 7 11" fill="#fff"><path d="M3.5 0 7 4.5H0z"/><path d="M3.5 11 0 6.5h7z"/></svg><b>5G</b></span>'
-  + '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>';
+var ICONS = '<span class="g5"><b>5G</b><svg width="11" height="4" viewBox="0 0 11 4" fill="#fff"><path d="M0 0h4l-2 3.2z"/><path d="M7 3.2h4l-2-3.2z"/></svg></span>'
+  + '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="2.5" height="4" rx="0.7"/><rect x="4.5" y="5" width="2.5" height="6" rx="0.7"/><rect x="9" y="2.5" width="2.5" height="8.5" rx="0.7"/><rect x="13.5" y="0" width="2.5" height="11" rx="0.7"/></svg>';
 var ICONS_DARK = ICONS.replace(/#fff/g, '#000');
 function battHTML(pct, c){
-  c = c || '#fff';
   var p = Math.max(0, Math.min(100, pct));
-  var w = Math.round(p/100*20);
-  return '<span class="batt"><span>'+pct+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="'+c+'" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="'+c+'"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="'+c+'" fill-opacity="0.5"/></svg></span>';
+  return '<span class="batt"><span class="fill" style="width:'+p+'%"></span><span class="num">'+pct+'</span></span>';
 }
 $('lockIcons').innerHTML = ICONS + battHTML(78, '#fff');
 $('watchIcons').innerHTML = ICONS_DARK + battHTML(78, '#000');
@@ -359,7 +358,7 @@ function onRight(){
     if(S.armed){ S.armed = false; }          /* disarma dopo la forzatura */
     else if(S.runsDone>=1){ S.armed = true; } /* arma dopo la corsa vera */
     S.elapsed=0; S.laps=[]; S.lastLap=0;
-    $('display').textContent = '00:00.00';
+    $('display').textContent = '00:00,00';
     renderLaps();
     renderButtons();
   } else { /* Start da fermo */
