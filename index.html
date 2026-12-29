@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Chronos</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:manipulation}
+.screen{display:none;height:100%;flex-direction:column}
+.screen.active{display:flex}
+/* ---- barra di stato finta ---- */
+.statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;font-size:13px;font-weight:600;color:#fff}
+.statusbar .icons{display:flex;align-items:center;gap:6px}
+.statusbar svg{display:block}
+.batt{display:flex;align-items:center;gap:4px}
+.batt span{font-size:12px;font-weight:600}
+/* ---- schermata di blocco ---- */
+#lock{background:linear-gradient(180deg,#0b1026 0%,#101736 55%,#05070f 100%)}
+.lock-clock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:30px}
+.lock-time{font-size:64px;font-weight:300;letter-spacing:1px;line-height:1}
+.lock-date{font-size:15px;color:#cfd3e6;margin-top:8px}
+.lock-mid{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:8px}
+.lock-icon{width:26px;height:26px;opacity:.9}
+.pin-text{font-size:15px;color:#e8eaf2}
+.dots{display:flex;gap:18px}
+.dot{width:13px;height:13px;border-radius:50%;border:1.5px solid #dfe3f2;background:transparent}
+.dot.full{background:#fff}
+.dots.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,74px);gap:14px 26px;justify-content:center;padding:10px 0 6px}
+.key{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.14);border:none;color:#fff;font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.key:active{background:rgba(255,255,255,.35)}
+.key.empty{background:transparent;pointer-events:none}
+.key.small{font-size:22px}
+.key.ok{background:#1f8fff;font-size:26px}
+.emergency{font-size:13px;color:#c6cbe0;text-align:center;padding:8px 0 4px}
+.lock-footer{font-size:11px;color:#5b6280;text-align:center;padding:10px 0 18px}
+/* ---- cronometro ---- */
+#watch{background:#000}
+.watch-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px;min-height:0}
+.display{font-size:66px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.display .mins{color:#fff}
+.buttons{width:100%;display:flex;justify-content:space-between;margin-top:44px}
+.btn{min-width:96px;height:52px;border-radius:26px;font-size:16px;font-weight:500;border:none;cursor:pointer;padding:0 22px}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn.ghost.dim{opacity:.45}
+.btn.blue{background:#1f8fff;color:#fff}
+.btn:active{opacity:.75}
+.laps{flex:1;width:100%;overflow-y:auto;margin-top:30px;min-height:0}
+.lap-row{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.09);font-size:15px;font-variant-numeric:tabular-nums}
+.lap-row .n{color:#9aa0b5;width:70px}
+.lap-row .t{color:#fff}
+.lap-row .tot{color:#9aa0b5}
+.laps-empty{text-align:center;color:#555a6e;font-size:13px;padding-top:6px}
+/* ---- barra in basso ---- */
+.bottomnav{flex:0 0 62px;display:flex;border-top:1px solid rgba(255,255,255,.08);background:#000}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8b90a5;font-size:11px;background:none;border:none;cursor:pointer}
+.tab svg{width:23px;height:23px}
+.tab.active{color:#1f8fff}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ============ SCHERMATA 1: falsa schermata di blocco Samsung ============ -->
+<div id="lock" class="screen active">
+  <div class="statusbar">
+    <span id="lockClock">09:26</span>
+    <span class="icons" id="lockIcons"></span>
+  </div>
+  <div class="lock-clock">
+    <div class="lock-time" id="lockBigClock">09:26</div>
+    <div class="lock-date" id="lockDate">lun 29 dic</div>
+  </div>
+  <div class="lock-mid">
+    <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.2" r="1.3" fill="#fff" stroke="none"/></svg>
+    <div class="pin-text">Inserisci PIN</div>
+    <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  </div>
+  <div class="keypad" id="keypad"></div>
+  <div class="emergency">Chiamata di emergenza</div>
+  <div class="lock-footer">Chronos — versione 1.0</div>
+</div>
+
+<!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
+<div id="watch" class="screen">
+  <div class="statusbar">
+    <span id="watchClock">09:26</span>
+    <span class="icons" id="tapZone"><span id="watchIcons"></span></span>
+  </div>
+  <div class="watch-body">
+    <div class="display" id="display">00:00.00</div>
+    <div class="buttons">
+      <button class="btn ghost dim" id="btnLeft">Giro</button>
+      <button class="btn blue" id="btnRight">Start</button>
+    </div>
+    <div class="laps" id="laps"><div class="laps-empty">Nessun giro registrato</div></div>
+  </div>
+  <div class="bottomnav">
+    <button class="tab" data-tab="sveglia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13.5" r="6.5"/><path d="M12 10v3.5l2.5 1.5M5.5 4.5 3.8 2.8M18.5 4.5l1.7-1.7"/></svg>Sveglia</button>
+    <button class="tab" data-tab="mondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-4.5 5-4.5 12 0 17M12 3.5c4.5 5 4.5 12 0 17"/></svg>Orologio mondiale</button>
+    <button class="tab active" data-tab="cronometro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 1.6M9.5 2.5h5M12 2.5V5"/></svg>Cronometro</button>
+    <button class="tab" data-tab="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5V13l3 2M10 2.5h4"/></svg>Timer</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* Chronos 1.0 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+var $ = function(id){ return document.getElementById(id); };
+var pad2 = function(n){ return String(n).padStart(2,'0'); };
+
+/* ---------- icone barra di stato (finte, solo grafica) ---------- */
+var ICONS = '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>'
+  + '<svg width="16" height="11" viewBox="0 0 16 12" fill="none" stroke="#fff" stroke-width="1.6"><path d="M1.5 4.2a10 10 0 0 1 13 0M3.8 7a6.5 6.5 0 0 1 8.4 0M6.2 9.6a3.2 3.2 0 0 1 3.6 0"/><circle cx="8" cy="11" r="0.9" fill="#fff" stroke="none"/></svg>';
+function battHTML(pct){
+  var p = Math.max(0, Math.min(100, pct));
+  var w = Math.round(Math.min(100,p)/100*20);
+  return '<span class="batt"><span>'+p+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="#fff"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="#fff" fill-opacity="0.5"/></svg></span>';
+}
+$('lockIcons').innerHTML = ICONS + battHTML(78);
+$('watchIcons').innerHTML = ICONS + battHTML(78);
+
+/* ---------- orologi finti (ora reale del telefono) ---------- */
+var GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
+var MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+function updateClocks(){
+  var d = new Date();
+  var hhmm = pad2(d.getHours())+':'+pad2(d.getMinutes());
+  $('lockClock').textContent = hhmm;
+  $('watchClock').textContent = hhmm;
+  $('lockBigClock').textContent = hhmm;
+  $('lockDate').textContent = GIORNI[d.getDay()]+' '+d.getDate()+' '+MESI[d.getMonth()];
+}
+updateClocks();
+setInterval(updateClocks, 20000);
+
+/* ---------- stato ---------- */
+var S = {
+  screen:'lock', pin:'',
+  forced:null,          // {value:1..158, type:0|1}
+  armed:false, runsDone:0,
+  running:false, elapsed:0,   // centesimi (tempo virtuale mostrato)
+  startPerf:0, startElapsed:0, raf:0,
+  laps:[], lastLap:0, lastStopForced:false
+};
+
+/* ---------- formattazione ---------- */
+function fmt(h){
+  var m = Math.floor(h/6000);
+  var s = Math.floor(h/100)%60;
+  var c = h%100;
+  return pad2(m)+':'+pad2(s)+'.'+pad2(c);
+}
+
+/* ---------- ALGORITMO DELLA FORZATURA ---------- */
+/* type 1: i centesimi diventano direttamente il numero forzato */
+function forceType1(T, value){
+  var c = T % 100;
+  var d = (value - c + 100) % 100;
+  return T + d;   /* al massimo +0,99 s */
+}
+/* type 0: secondi + centesimi = numero forzato. Cerca il tempo valido
+   piu vicino MAI indietro rispetto a T (al massimo qualche secondo avanti). */
+function forceType0(T, value){
+  var sMin = Math.max(0, value - 99);
+  var sMax = Math.min(59, value);
+  var minuteBase = Math.floor(T/6000)*6000;
+  for(var m=0; m<4; m++){
+    var base = minuteBase + m*6000;
+    for(var s=sMin; s<=sMax; s++){
+      var c = value - s;
+      var t = base + s*100 + c;
+      if(t >= T) return t;
+    }
+  }
+  return T; /* non raggiungibile: ogni minuto ha almeno un tempo valido */
+}
+function forceTime(T, value, type){
+  return type===1 ? forceType1(T, value) : forceType0(T, value);
+}
+
+/* ---------- FORZATURA DISPLAY (numeri a 4 cifre, Force Complete Time) ----------
+   Il numero si legge DIRETTAMENTE sul cronometro, senza somme:
+   prime due cifre = secondi, ultime due = centesimi (1250 -> 00:12.50);
+   se i secondi sono > 59, diventano minuti: 7543 -> 75:43.00. */
+function displayHundredths(N){
+  var ss = Math.floor(N/100), cc = N % 100;
+  return ss<=59 ? ss*100 + cc : ss*6000 + cc*100;
+}
+function displayString(N){
+  var ss = Math.floor(N/100), cc = N % 100;
+  return ss<=59 ? '00:'+pad2(ss)+'.'+pad2(cc) : pad2(ss)+':'+pad2(cc)+'.00';
+}
+
+/* ---------- schermate ---------- */
+function showScreen(name){
+  S.screen = name;
+  $('lock').classList.toggle('active', name==='lock');
+  $('watch').classList.toggle('active', name==='watch');
+}
+function showWatch(){
+  /* batteria finta = numero forzato */
+  $('watchIcons').innerHTML = ICONS + battHTML(S.forced.value);
+  renderButtons();
+  $('display').textContent = fmt(S.elapsed);
+  showScreen('watch');
+}
+function exitToLock(){
+  if(S.raf) cancelAnimationFrame(S.raf);
+  S.running=false; S.pin=''; S.forced=null; S.armed=false; S.runsDone=0;
+  S.elapsed=0; S.laps=[]; S.lastLap=0;
+  $('lockIcons').innerHTML = ICONS + battHTML(78);
+  renderDots();
+  renderLaps();
+  $('display').textContent = '00:00.00';
+  renderButtons();
+  updateClocks();
+  showScreen('lock');
+}
+
+/* ---------- schermata di blocco ---------- */
+function renderDots(){
+  var dots = $('dots').children;
+  for(var i=0;i<5;i++) dots[i].classList.toggle('full', i < S.pin.length);
+}
+var KEYS = ['1','2','3','4','5','6','7','8','9','ok','0','del'];
+(function buildKeypad(){
+  var kp = $('keypad');
+  KEYS.forEach(function(k){
+    var b = document.createElement('button');
+    if(k==='ok'){ b.className='key ok'; b.textContent='\u2713'; b.onclick=function(){ confirmPin(); }; }
+    else if(k==='del'){ b.className='key small'; b.textContent='\u232B'; b.onclick=function(){ S.pin=S.pin.slice(0,-1); renderDots(); }; }
+    else { b.className='key'; b.textContent=k; b.onclick=function(){ pressDigit(k); }; }
+    kp.appendChild(b);
+  });
+})();
+function pressDigit(d){
+  if(S.pin.length>=5) return;
+  S.pin += d;
+  renderDots();
+}
+function confirmPin(){
+  if(S.pin.length<4){ /* codice troppo corto: vibrazione */
+    var dots = $('dots');
+    dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+    return;
+  }
+  validatePin();
+}
+function validatePin(){
+  var ok = false;
+  if(S.pin.length===4){
+    /* [numero a 3 cifre][tipo]: somma secondi+centesimi (max 158) */
+    var value = parseInt(S.pin.slice(0,3), 10);
+    var type = parseInt(S.pin.slice(3), 10);
+    if(value>=1 && value<=158 && (type===0 || type===1)){
+      S.forced = {value:value, type:type, mode:'sum'};
+      ok = true;
+    }
+  } else if(S.pin.length===5){
+    /* [numero a 4 cifre][tipo 0]: lettura diretta sul cronometro */
+    var value4 = parseInt(S.pin.slice(0,4), 10);
+    var type4 = parseInt(S.pin.slice(4), 10);
+    if(value4>=1 && value4<=9999 && type4===0){
+      S.forced = {value:value4, type:0, mode:'display'};
+      ok = true;
+    }
+  }
+  if(ok){
+    S.pin='';
+    renderDots();
+    showWatch();
+  } else {
+    /* codice non valido: vibrazione dei pallini e riprovo */
+    var dots = $('dots');
+    dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+    setTimeout(function(){ S.pin=''; renderDots(); }, 500);
+  }
+}
+
+/* ---------- cronometro ---------- */
+function tick(){
+  if(!S.running) return;
+  S.elapsed = S.startElapsed + Math.floor((performance.now()-S.startPerf)/10);
+  $('display').textContent = fmt(S.elapsed);
+  S.raf = requestAnimationFrame(tick);
+}
+function startRun(){
+  S.startPerf = performance.now();
+  S.startElapsed = S.elapsed;
+  S.running = true;
+  renderButtons();
+  S.raf = requestAnimationFrame(tick);
+}
+function stopRun(){
+  if(S.raf) cancelAnimationFrame(S.raf);
+  S.running = false;
+  /* ricalcolo finale dal tempo reale trascorso */
+  S.elapsed = S.startElapsed + Math.floor((performance.now()-S.startPerf)/10);
+  S.lastStopForced = false;
+  if(S.armed && S.forced){
+    /* corsa forzata: il tempo mostrato diventa il numero forzato */
+    if(S.forced.mode==='display'){
+      S.elapsed = displayHundredths(S.forced.value);
+      S.lastStopForced = true;
+      $('display').textContent = displayString(S.forced.value);
+    } else {
+      S.elapsed = forceTime(S.elapsed, S.forced.value, S.forced.type);
+      S.lastStopForced = true;
+      $('display').textContent = fmt(S.elapsed);
+    }
+  } else {
+    $('display').textContent = fmt(S.elapsed);
+  }
+  S.runsDone++;
+  renderButtons();
+}
+function onLeft(){
+  if(S.running){ /* Giro */
+    var split = S.elapsed - S.lastLap;
+    S.laps.unshift({n:S.laps.length+1, split:split, total:S.elapsed});
+    S.lastLap = S.elapsed;
+    renderLaps();
+  } else if(S.elapsed>0){ /* Riprendi */
+    startRun();
+  }
+}
+function onRight(){
+  if(S.running){ stopRun(); return; }
+  if(S.elapsed>0){ /* Azzera */
+    if(S.armed){ S.armed = false; }          /* disarma dopo la forzatura */
+    else if(S.runsDone>=1){ S.armed = true; } /* arma dopo la corsa vera */
+    S.elapsed=0; S.laps=[]; S.lastLap=0;
+    $('display').textContent = '00:00.00';
+    renderLaps();
+    renderButtons();
+  } else { /* Start da fermo */
+    startRun();
+  }
+}
+function renderButtons(){
+  var L = $('btnLeft'), R = $('btnRight');
+  if(S.running){ L.textContent='Giro'; L.className='btn ghost'; R.textContent='Stop'; R.className='btn blue'; }
+  else if(S.elapsed>0){ L.textContent='Riprendi'; L.className='btn ghost'; R.textContent='Azzera'; R.className='btn blue'; }
+  else { L.textContent='Giro'; L.className='btn ghost dim'; R.textContent='Start'; R.className='btn blue'; }
+}
+function renderLaps(){
+  var box = $('laps');
+  if(!S.laps.length){ box.innerHTML = '<div class="laps-empty">Nessun giro registrato</div>'; return; }
+  box.innerHTML = S.laps.map(function(l){
+    return '<div class="lap-row"><span class="n">Giro '+l.n+'</span><span class="t">'+fmt(l.split)+'</span><span class="tot">'+fmt(l.total)+'</span></div>';
+  }).join('');
+}
+$('btnLeft').onclick = onLeft;
+$('btnRight').onclick = onRight;
+
+/* ---------- uscita invisibile: tre tocchi in alto a destra ---------- */
+var taps = [];
+$('tapZone').addEventListener('click', function(){
+  var now = Date.now();
+  taps = taps.filter(function(t){ return now - t < 900; });
+  taps.push(now);
+  if(taps.length>=3){ taps=[]; exitToLock(); }
+});
+
+/* le altre schede in basso sono finte: non fanno niente */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    if(t.dataset.tab!=='cronometro'){ /* resta sul cronometro */ }
+  });
+});
+</script>
+</body>
+</html>
