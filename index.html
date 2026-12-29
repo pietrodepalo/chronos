@@ -91,7 +91,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0.2</div>
+  <div class="lock-footer">Chronos — versione 1.0.3</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -120,8 +120,19 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 
 <script>
 'use strict';
-/* Chronos 1.0.2 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.3 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- schermo intero forzato: copre orologio/batteria/5G veri ---------- */
+function goFullscreen(){
+  if(document.fullscreenElement) return;
+  var el = document.documentElement;
+  try{
+    var r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
+    if(r && r.catch) r.catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('pointerdown', goFullscreen);
 var pad2 = function(n){ return String(n).padStart(2,'0'); };
 
 /* ---------- icone barra di stato (finte, solo grafica) ---------- */
