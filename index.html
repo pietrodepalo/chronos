@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,9 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 .screen{display:none;height:100%;flex-direction:column}
 .screen.active{display:flex}
 /* ---- barra di stato finta ---- */
-.statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;font-size:13px;font-weight:600;color:#fff}
+.statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;font-size:14px;font-weight:600;color:#fff}
+.g5{display:flex;align-items:center;gap:2px;font-size:12px}
+.g5 b{font-weight:700}
 .statusbar .icons{display:flex;align-items:center;gap:6px}
 .statusbar svg{display:block}
 .batt{display:flex;align-items:center;gap:4px}
@@ -86,7 +88,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0</div>
+  <div class="lock-footer">Chronos — versione 1.0.1</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -113,17 +115,17 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 
 <script>
 'use strict';
-/* Chronos 1.0 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.1 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
 var pad2 = function(n){ return String(n).padStart(2,'0'); };
 
 /* ---------- icone barra di stato (finte, solo grafica) ---------- */
-var ICONS = '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>'
-  + '<svg width="16" height="11" viewBox="0 0 16 12" fill="none" stroke="#fff" stroke-width="1.6"><path d="M1.5 4.2a10 10 0 0 1 13 0M3.8 7a6.5 6.5 0 0 1 8.4 0M6.2 9.6a3.2 3.2 0 0 1 3.6 0"/><circle cx="8" cy="11" r="0.9" fill="#fff" stroke="none"/></svg>';
+var ICONS = '<span class="g5"><svg width="7" height="11" viewBox="0 0 7 11" fill="#fff"><path d="M3.5 0 7 4.5H0z"/><path d="M3.5 11 0 6.5h7z"/></svg><b>5G</b></span>'
+  + '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>';
 function battHTML(pct){
   var p = Math.max(0, Math.min(100, pct));
   var w = Math.round(Math.min(100,p)/100*20);
-  return '<span class="batt"><span>'+p+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="#fff"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="#fff" fill-opacity="0.5"/></svg></span>';
+  return '<span class="batt"><span>'+pct+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="#fff"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="#fff" fill-opacity="0.5"/></svg></span>';
 }
 $('lockIcons').innerHTML = ICONS + battHTML(78);
 $('watchIcons').innerHTML = ICONS + battHTML(78);
