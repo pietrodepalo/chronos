@@ -17,6 +17,11 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 .screen.active{display:flex}
 /* ---- barra di stato finta ---- */
 .statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;font-size:14px;font-weight:600;color:#fff}
+#watch .statusbar{color:#000}
+.watch-menu{align-self:flex-end;padding:2px 24px 0 0;font-size:24px;font-weight:700;color:#000;line-height:1;letter-spacing:1px}
+.page-dots{display:flex;gap:10px;justify-content:center;margin-top:20vh}
+.page-dots span{width:7px;height:7px;border-radius:50%;background:#c9c9d4}
+.page-dots span.on{background:#8a8a95}
 .g5{display:flex;align-items:center;gap:2px;font-size:12px}
 .g5 b{font-weight:700}
 .statusbar .icons{display:flex;align-items:center;gap:6px}
@@ -45,27 +50,25 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 .emergency{font-size:13px;color:#c6cbe0;text-align:center;padding:8px 0 4px}
 .lock-footer{font-size:11px;color:#5b6280;text-align:center;padding:10px 0 18px}
 /* ---- cronometro ---- */
-#watch{background:#000}
+#watch{background:linear-gradient(180deg,#F8F9FE 0%,#E7EDFD 50%,#F3F1FE 100%);color:#000}
 .watch-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px;min-height:0}
-.display{font-size:66px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
-.display .mins{color:#fff}
-.buttons{width:100%;display:flex;justify-content:space-between;margin-top:44px}
-.btn{min-width:96px;height:52px;border-radius:26px;font-size:16px;font-weight:500;border:none;cursor:pointer;padding:0 22px}
-.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
-.btn.ghost.dim{opacity:.45}
-.btn.blue{background:#1f8fff;color:#fff}
+.display{font-size:64px;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap;color:#000;margin-top:14vh}
+.buttons{width:100%;display:flex;justify-content:space-between;margin-top:3.5vh;padding:0 8px}
+.btn{width:24vw;height:24vw;min-width:110px;min-height:110px;max-width:170px;max-height:170px;border-radius:50%;font-size:15px;font-weight:500;border:none;cursor:pointer;padding:0;box-shadow:0 2px 12px rgba(20,20,60,.10)}
+.btn.ghost{background:#FAFAFB;color:#646464}
+.btn.ghost.dim{opacity:.55}
+.btn.blue{background:#C7C8F6;color:#5050E6}
 .btn:active{opacity:.75}
 .laps{flex:1;width:100%;overflow-y:auto;margin-top:30px;min-height:0}
-.lap-row{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.09);font-size:15px;font-variant-numeric:tabular-nums}
-.lap-row .n{color:#9aa0b5;width:70px}
-.lap-row .t{color:#fff}
-.lap-row .tot{color:#9aa0b5}
-.laps-empty{text-align:center;color:#555a6e;font-size:13px;padding-top:6px}
+.lap-row{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid rgba(0,0,0,.08);font-size:15px;font-variant-numeric:tabular-nums}
+.lap-row .n{color:#8a8a95;width:70px}
+.lap-row .t{color:#000}
+.lap-row .tot{color:#8a8a95}
 /* ---- barra in basso ---- */
-.bottomnav{flex:0 0 62px;display:flex;border-top:1px solid rgba(255,255,255,.08);background:#000}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8b90a5;font-size:11px;background:none;border:none;cursor:pointer}
-.tab svg{width:23px;height:23px}
-.tab.active{color:#1f8fff}
+.bottomnav{flex:0 0 auto;width:67%;height:60px;margin:0 auto 20px;border-radius:30px;background:#F2F2F4;box-shadow:0 4px 18px rgba(20,20,60,.14);display:flex}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;color:#000;font-size:0;background:none;border:none;cursor:pointer;margin:8px 2px;border-radius:22px}
+.tab svg{width:26px;height:26px}
+.tab.active{background:#DCDCDC}
 .hidden{display:none!important}
 </style>
 </head>
@@ -88,7 +91,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0.1</div>
+  <div class="lock-footer">Chronos — versione 1.0.2</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -97,38 +100,42 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
     <span id="watchClock">09:26</span>
     <span class="icons" id="tapZone"><span id="watchIcons"></span></span>
   </div>
+  <div class="watch-menu">&#8942;</div>
   <div class="watch-body">
-    <div class="display" id="display">00:00.00</div>
+    <div class="display" id="display">00:00,00</div>
+    <div class="page-dots"><span></span><span class="on"></span></div>
     <div class="buttons">
       <button class="btn ghost dim" id="btnLeft">Giro</button>
       <button class="btn blue" id="btnRight">Start</button>
     </div>
-    <div class="laps" id="laps"><div class="laps-empty">Nessun giro registrato</div></div>
+    <div class="laps" id="laps"></div>
   </div>
   <div class="bottomnav">
-    <button class="tab" data-tab="sveglia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13.5" r="6.5"/><path d="M12 10v3.5l2.5 1.5M5.5 4.5 3.8 2.8M18.5 4.5l1.7-1.7"/></svg>Sveglia</button>
-    <button class="tab" data-tab="mondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-4.5 5-4.5 12 0 17M12 3.5c4.5 5 4.5 12 0 17"/></svg>Orologio mondiale</button>
-    <button class="tab active" data-tab="cronometro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 1.6M9.5 2.5h5M12 2.5V5"/></svg>Cronometro</button>
-    <button class="tab" data-tab="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5V13l3 2M10 2.5h4"/></svg>Timer</button>
+    <button class="tab" data-tab="sveglia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13.5" r="6.5"/><path d="M12 10v3.5l2.5 1.5M5.5 4.5 3.8 2.8M18.5 4.5l1.7-1.7"/></svg></button>
+    <button class="tab" data-tab="mondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-4.5 5-4.5 12 0 17M12 3.5c4.5 5 4.5 12 0 17"/></svg></button>
+    <button class="tab active" data-tab="cronometro"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="#000"/><path d="M12 9.5v4l2.8 1.6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M9.5 2.5h5M12 2.5V5" stroke="#000" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg></button>
+    <button class="tab" data-tab="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5V13l3 2M10 2.5h4"/></svg></button>
   </div>
 </div>
 
 <script>
 'use strict';
-/* Chronos 1.0.1 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.2 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
 var pad2 = function(n){ return String(n).padStart(2,'0'); };
 
 /* ---------- icone barra di stato (finte, solo grafica) ---------- */
 var ICONS = '<span class="g5"><svg width="7" height="11" viewBox="0 0 7 11" fill="#fff"><path d="M3.5 0 7 4.5H0z"/><path d="M3.5 11 0 6.5h7z"/></svg><b>5G</b></span>'
   + '<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx="0.5"/><rect x="4.5" y="5" width="3" height="6" rx="0.5"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="11" rx="0.5"/></svg>';
-function battHTML(pct){
+var ICONS_DARK = ICONS.replace(/#fff/g, '#000');
+function battHTML(pct, c){
+  c = c || '#fff';
   var p = Math.max(0, Math.min(100, pct));
-  var w = Math.round(Math.min(100,p)/100*20);
-  return '<span class="batt"><span>'+pct+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="#fff" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="#fff"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="#fff" fill-opacity="0.5"/></svg></span>';
+  var w = Math.round(p/100*20);
+  return '<span class="batt"><span>'+pct+'%</span><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="'+c+'" stroke-opacity="0.5"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.5" fill="'+c+'"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="'+c+'" fill-opacity="0.5"/></svg></span>';
 }
-$('lockIcons').innerHTML = ICONS + battHTML(78);
-$('watchIcons').innerHTML = ICONS + battHTML(78);
+$('lockIcons').innerHTML = ICONS + battHTML(78, '#fff');
+$('watchIcons').innerHTML = ICONS_DARK + battHTML(78, '#000');
 
 /* ---------- orologi finti (ora reale del telefono) ---------- */
 var GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
@@ -159,7 +166,7 @@ function fmt(h){
   var m = Math.floor(h/6000);
   var s = Math.floor(h/100)%60;
   var c = h%100;
-  return pad2(m)+':'+pad2(s)+'.'+pad2(c);
+  return pad2(m)+':'+pad2(s)+','+pad2(c);
 }
 
 /* ---------- ALGORITMO DELLA FORZATURA ---------- */
@@ -199,7 +206,7 @@ function displayHundredths(N){
 }
 function displayString(N){
   var ss = Math.floor(N/100), cc = N % 100;
-  return ss<=59 ? '00:'+pad2(ss)+'.'+pad2(cc) : pad2(ss)+':'+pad2(cc)+'.00';
+  return ss<=59 ? '00:'+pad2(ss)+','+pad2(cc) : pad2(ss)+':'+pad2(cc)+',00';
 }
 
 /* ---------- schermate ---------- */
@@ -210,7 +217,7 @@ function showScreen(name){
 }
 function showWatch(){
   /* batteria finta = numero forzato */
-  $('watchIcons').innerHTML = ICONS + battHTML(S.forced.value);
+  $('watchIcons').innerHTML = ICONS_DARK + battHTML(S.forced.value, '#000');
   renderButtons();
   $('display').textContent = fmt(S.elapsed);
   showScreen('watch');
@@ -219,10 +226,10 @@ function exitToLock(){
   if(S.raf) cancelAnimationFrame(S.raf);
   S.running=false; S.pin=''; S.forced=null; S.armed=false; S.runsDone=0;
   S.elapsed=0; S.laps=[]; S.lastLap=0;
-  $('lockIcons').innerHTML = ICONS + battHTML(78);
+  $('lockIcons').innerHTML = ICONS + battHTML(78, '#fff');
   renderDots();
   renderLaps();
-  $('display').textContent = '00:00.00';
+  $('display').textContent = '00:00,00';
   renderButtons();
   updateClocks();
   showScreen('lock');
@@ -350,13 +357,13 @@ function onRight(){
 }
 function renderButtons(){
   var L = $('btnLeft'), R = $('btnRight');
-  if(S.running){ L.textContent='Giro'; L.className='btn ghost'; R.textContent='Stop'; R.className='btn blue'; }
+  if(S.running){ L.textContent='Parziale'; L.className='btn ghost'; R.textContent='Ferma'; R.className='btn blue'; }
   else if(S.elapsed>0){ L.textContent='Riprendi'; L.className='btn ghost'; R.textContent='Azzera'; R.className='btn blue'; }
-  else { L.textContent='Giro'; L.className='btn ghost dim'; R.textContent='Start'; R.className='btn blue'; }
+  else { L.textContent='Parziale'; L.className='btn ghost dim'; R.textContent='Avvia'; R.className='btn blue'; }
 }
 function renderLaps(){
   var box = $('laps');
-  if(!S.laps.length){ box.innerHTML = '<div class="laps-empty">Nessun giro registrato</div>'; return; }
+  if(!S.laps.length){ box.innerHTML = ''; return; }
   box.innerHTML = S.laps.map(function(l){
     return '<div class="lap-row"><span class="n">Giro '+l.n+'</span><span class="t">'+fmt(l.split)+'</span><span class="tot">'+fmt(l.total)+'</span></div>';
   }).join('');
