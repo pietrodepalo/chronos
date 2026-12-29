@@ -25,10 +25,11 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 .g5{display:flex;flex-direction:column;align-items:center;line-height:1;font-size:12px}
 .g5 b{font-weight:700}
 .statusbar .icons{display:flex;align-items:center;gap:6px}
+#watchIcons{display:flex;align-items:center;gap:6px}
 .statusbar svg{display:block}
 .batt{position:relative;display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:36px;border-radius:10px;background:#d7d7dd;overflow:hidden}
 .batt .fill{position:absolute;left:0;top:0;bottom:0;background:#000}
-.batt .num{position:relative;z-index:1;color:#fff;font-size:11px;font-weight:700;padding:0 6px;line-height:20px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.batt .num{position:relative;z-index:1;color:#fff;font-size:11px;font-weight:700;padding:0 6px;line-height:20px;text-shadow:0 0 3px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.8)}
 /* ---- schermata di blocco ---- */
 #lock{background:linear-gradient(180deg,#0b1026 0%,#101736 55%,#05070f 100%)}
 .lock-clock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:30px}
@@ -92,7 +93,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0.4</div>
+  <div class="lock-footer">Chronos — versione 1.0.5</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -121,7 +122,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 
 <script>
 'use strict';
-/* Chronos 1.0.4 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.5 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- schermo intero forzato: copre orologio/batteria/5G veri ---------- */
