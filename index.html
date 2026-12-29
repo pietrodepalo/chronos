@@ -89,11 +89,11 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
   <div class="lock-mid">
     <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.2" r="1.3" fill="#fff" stroke="none"/></svg>
     <div class="pin-text">Inserisci PIN</div>
-    <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
   </div>
   <div class="keypad" id="keypad"></div>
   <div class="emergency">Chiamata di emergenza</div>
-  <div class="lock-footer">Chronos — versione 1.0.5</div>
+  <div class="lock-footer">Chronos — versione 1.0.6</div>
 </div>
 
 <!-- ============ SCHERMATA 2: cronometro (One UI 7, S24 Ultra) ============ -->
@@ -122,7 +122,7 @@ html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,Blink
 
 <script>
 'use strict';
-/* Chronos 1.0.5 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
+/* Chronos 1.0.6 — forzatura del numero col cronometro (stile Samsung S24 Ultra, One UI 7) */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- schermo intero forzato: copre orologio/batteria/5G veri ---------- */
@@ -165,7 +165,8 @@ setInterval(updateClocks, 20000);
 /* ---------- stato ---------- */
 var S = {
   screen:'lock', pin:'',
-  forced:null,          // {value:1..158, type:0|1}
+  forced:null,          // {value:1..158, type:0|1} (numero singolo)
+  queue:null, qi:0,     // multi: tre numeri da 2 cifre [12,23,45], 00 = salta
   armed:false, runsDone:0,
   running:false, elapsed:0,   // centesimi (tempo virtuale mostrato)
   startPerf:0, startElapsed:0, raf:0,
@@ -207,6 +208,33 @@ function forceTime(T, value, type){
   return type===1 ? forceType1(T, value) : forceType0(T, value);
 }
 
+/* ---------- FORZATURA DEL GIRO (multi): il tempo valido piu VICINO allo split ----------
+   In avanti al massimo +3 s, altrimenti indietro (al massimo ~1 s): a corsa in corso
+   un salto in avanti di decine di secondi si vedrebbe sul display, uno indietro no. */
+function forceLap(T, value){
+  var sMin = Math.max(0, value - 99);
+  var sMax = Math.min(59, value);
+  var minuteBase = Math.floor(T/6000)*6000;
+  for(var m=0; m<2; m++){
+    var base = minuteBase + m*6000;
+    for(var s=sMin; s<=sMax; s++){
+      var c = value - s;
+      var t = base + s*100 + c;
+      if(t >= T && t <= T+300) return t;
+    }
+  }
+  var best = -1;
+  for(var m2=1; m2>=-1; m2--){
+    var base2 = minuteBase + m2*6000;
+    for(var s2=sMin; s2<=sMax; s2++){
+      var c2 = value - s2;
+      var t2 = base2 + s2*100 + c2;
+      if(t2 <= T && t2 > best) best = t2;
+    }
+  }
+  return best>=0 ? best : forceType0(T, value);
+}
+
 /* ---------- FORZATURA DISPLAY (numeri a 4 cifre, Force Complete Time) ----------
    Il numero si legge DIRETTAMENTE sul cronometro, senza somme:
    prime due cifre = secondi, ultime due = centesimi (1250 -> 00:12.50);
@@ -226,16 +254,27 @@ function showScreen(name){
   $('lock').classList.toggle('active', name==='lock');
   $('watch').classList.toggle('active', name==='watch');
 }
+function nextBattValue(){
+  if(S.queue){
+    for(var i=S.qi;i<3;i++) if(S.queue[i]>0) return S.queue[i];
+    for(var j=2;j>=0;j--) if(S.queue[j]>0) return S.queue[j];
+    return 78;
+  }
+  return S.forced ? S.forced.value : 78;
+}
+function renderBatt(){
+  $('watchIcons').innerHTML = ICONS_DARK + battHTML(nextBattValue(), '#000');
+}
 function showWatch(){
-  /* batteria finta = numero forzato */
-  $('watchIcons').innerHTML = ICONS_DARK + battHTML(S.forced.value, '#000');
+  /* batteria finta = prossimo numero da forzare */
+  renderBatt();
   renderButtons();
   $('display').textContent = fmt(S.elapsed);
   showScreen('watch');
 }
 function exitToLock(){
   if(S.raf) cancelAnimationFrame(S.raf);
-  S.running=false; S.pin=''; S.forced=null; S.armed=false; S.runsDone=0;
+  S.running=false; S.pin=''; S.forced=null; S.queue=null; S.qi=0; S.armed=false; S.runsDone=0;
   S.elapsed=0; S.laps=[]; S.lastLap=0;
   $('lockIcons').innerHTML = ICONS + battHTML(78, '#fff');
   renderDots();
@@ -249,7 +288,7 @@ function exitToLock(){
 /* ---------- schermata di blocco ---------- */
 function renderDots(){
   var dots = $('dots').children;
-  for(var i=0;i<5;i++) dots[i].classList.toggle('full', i < S.pin.length);
+  for(var i=0;i<6;i++) dots[i].classList.toggle('full', i < S.pin.length);
 }
 var KEYS = ['1','2','3','4','5','6','7','8','9','ok','0','del'];
 (function buildKeypad(){
@@ -263,7 +302,7 @@ var KEYS = ['1','2','3','4','5','6','7','8','9','ok','0','del'];
   });
 })();
 function pressDigit(d){
-  if(S.pin.length>=5) return;
+  if(S.pin.length>=6) return;
   S.pin += d;
   renderDots();
 }
@@ -291,6 +330,13 @@ function validatePin(){
     var type4 = parseInt(S.pin.slice(4), 10);
     if(value4>=1 && value4<=9999 && type4===0){
       S.forced = {value:value4, type:0, mode:'display'};
+      ok = true;
+    }
+  } else if(S.pin.length===6){
+    /* [12][23][45]: tre numeri in fila, uno a ogni Giro, l'ultimo allo Stop (00 = salta) */
+    var q = [parseInt(S.pin.slice(0,2),10), parseInt(S.pin.slice(2,4),10), parseInt(S.pin.slice(4,6),10)];
+    if(q[0]>0 || q[1]>0 || q[2]>0){
+      S.queue = q; S.qi = 0; S.forced = null;
       ok = true;
     }
   }
@@ -326,7 +372,16 @@ function stopRun(){
   /* ricalcolo finale dal tempo reale trascorso */
   S.elapsed = S.startElapsed + Math.floor((performance.now()-S.startPerf)/10);
   S.lastStopForced = false;
-  if(S.armed && S.forced){
+  if(S.armed && S.queue){
+    /* multi: ogni Stop prende il prossimo numero in ordine (00 = corsa vera) */
+    var target = (S.qi<3) ? S.queue[S.qi++] : 0;
+    if(target>0){
+      S.elapsed = forceTime(S.elapsed, target, 0);
+      S.lastStopForced = true;
+    }
+    $('display').textContent = fmt(S.elapsed);
+    renderBatt();
+  } else if(S.armed && S.forced){
     /* corsa forzata: il tempo mostrato diventa il numero forzato */
     if(S.forced.mode==='display'){
       S.elapsed = displayHundredths(S.forced.value);
@@ -346,6 +401,20 @@ function stopRun(){
 function onLeft(){
   if(S.running){ /* Giro */
     var split = S.elapsed - S.lastLap;
+    if(S.armed && S.queue && S.qi<3){
+      var target = S.queue[S.qi++];
+      if(target>0){
+        /* il Giro forzato: lo split mostrato somma al numero, e la base
+           del cronometro si sposta sul totale forzato (salto invisibile) */
+        var forcedSplit = forceLap(split, target);
+        var forcedTotal = S.lastLap + forcedSplit;
+        S.startElapsed += (forcedTotal - S.elapsed);
+        S.elapsed = forcedTotal;
+        split = forcedSplit;
+        $('display').textContent = fmt(S.elapsed);
+        renderBatt();
+      }
+    }
     S.laps.unshift({n:S.laps.length+1, split:split, total:S.elapsed});
     S.lastLap = S.elapsed;
     renderLaps();
@@ -358,7 +427,9 @@ function onRight(){
   if(S.elapsed>0){ /* Azzera */
     if(S.armed){ S.armed = false; }          /* disarma dopo la forzatura */
     else if(S.runsDone>=1){ S.armed = true; } /* arma dopo la corsa vera */
+    S.qi = 0;                                  /* la coda riparte da capo */
     S.elapsed=0; S.laps=[]; S.lastLap=0;
+    renderBatt();
     $('display').textContent = '00:00,00';
     renderLaps();
     renderButtons();
